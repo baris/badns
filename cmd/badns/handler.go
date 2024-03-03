@@ -1,7 +1,7 @@
 package main
 
 import (
-	"badns/glitch"
+	"github.com/baris/badns/pkg/glitch"
 
 	"strings"
 

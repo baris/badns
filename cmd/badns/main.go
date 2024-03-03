@@ -1,14 +1,14 @@
 package main
 
 import (
-	"badns/glitch"
+	"github.com/baris/badns/pkg/glitch"
 
 	"fmt"
 	"os"
 	"time"
 
-	"github.com/Sirupsen/logrus"
-	"github.com/codegangsta/cli"
+	"github.com/sirupsen/logrus"
+	"github.com/urfave/cli"
 	"github.com/miekg/dns"
 )
 

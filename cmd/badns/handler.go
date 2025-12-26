@@ -30,7 +30,7 @@ func (badns *BaDNSHandler) AddGlitch(glitch glitch.Glitch) {
 }
 
 func (badns BaDNSHandler) ServeDNS(w dns.ResponseWriter, request *dns.Msg) {
-	log.Debug("Handling DNS query for ", request.Question)
+	clog.Debug("Handling DNS query for ", request.Question)
 
 	response := query(request)
 

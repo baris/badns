@@ -1,15 +1,14 @@
 package main
 
 import (
-	"github.com/baris/badns/pkg/glitch"
-
 	"fmt"
 	"os"
 	"time"
 
-	"github.com/sirupsen/logrus"
-	"github.com/urfave/cli"
+	"github.com/baris/badns/pkg/glitch"
 	"github.com/miekg/dns"
+	"github.com/sirupsen/logrus"
+	"github.com/urfave/cli/v2"
 )
 
 const (
@@ -20,21 +19,7 @@ const (
 
 var log = logrus.WithFields(logrus.Fields{"app": applicationName})
 
-func initLogrus(ctx *cli.Context) {
-	logrus.SetFormatter(&logrus.TextFormatter{
-		TimestampFormat: time.RFC822,
-		FullTimestamp:   true,
-	})
-
-	if level, err := logrus.ParseLevel(ctx.String("log_level")); err == nil {
-		logrus.SetLevel(level)
-	} else {
-		log.Error(err)
-		logrus.SetLevel(logrus.InfoLevel)
-	}
-}
-
-func start(ctx *cli.Context) {
+func start(ctx *cli.Context) error {
 	addr := fmt.Sprintf(":%d", ctx.Int("port"))
 	net := "udp"
 	if ctx.Bool("tcp") {
@@ -45,9 +30,7 @@ func start(ctx *cli.Context) {
 	enableGlitches(ctx, &handler)
 
 	server := dns.Server{Addr: addr, Net: net, Handler: handler}
-	if err := server.ListenAndServe(); err != nil {
-		log.Fatal("Failed to start the server", err)
-	}
+	return server.ListenAndServe()
 }
 
 func enableGlitches(ctx *cli.Context, handler *BaDNSHandler) {
@@ -85,51 +68,69 @@ func main() {
 	app.Version = applicationVersion
 	app.Usage = applicationDescription
 	app.Flags = []cli.Flag{
-		cli.IntFlag{
-			Name:  "port, p",
-			Value: 53,
-			Usage: "Listen port(default=53)",
+		&cli.IntFlag{
+			Name:    "port",
+			Aliases: []string{"p"},
+			Value:   53,
+			Usage:   "Listen port(default=53)",
 		},
-		cli.BoolFlag{
+		&cli.BoolFlag{
 			Name:  "tcp",
 			Usage: "Listen on TCP",
 		},
-		cli.StringFlag{
-			Name:  "log_level, l",
-			Value: "info",
-			Usage: "Logging level (debug, info, warn, error, fatal, panic) (default=info)",
+		&cli.StringFlag{
+			Name:    "log_level",
+			Aliases: []string{"l"},
+			Value:   "info",
+			Usage:   "Logging level (debug, info, warn, error, fatal, panic) (default=info)",
 		},
-		cli.IntFlag{
+		&cli.IntFlag{
 			Name:  "ttl",
 			Value: 1,
 			Usage: "Force TTL to the given value for all responses (default=1)",
 		},
-		cli.StringFlag{
+		&cli.StringFlag{
 			Name:  "host-prefix",
 			Value: "",
 			Usage: "Only apply glitches if query hostname matches the prefix",
 		},
-		cli.IntFlag{
+		&cli.IntFlag{
 			Name:  "delay",
 			Value: 0,
 			Usage: "Delay DNS responses (default=0 seconds)",
 		},
-		cli.BoolFlag{
+		&cli.BoolFlag{
 			Name:  "no-answer",
 			Usage: "Remove answer section from DNS responses",
 		},
-		cli.StringFlag{
+		&cli.StringFlag{
 			Name:  "replace-type",
 			Value: "",
 			Usage: "Replace RR types with set value (i.e. MX) or define a mapping (i.e. A:AAAA)",
 		},
-		cli.IntFlag{
+		&cli.IntFlag{
 			Name:  "limit-answers",
 			Value: -1,
 			Usage: "Limit the number of answers in the responses (default=-1, unlimited)",
 		},
 	}
-	app.Action = start
-	app.Run(os.Args)
+	app.Before = func(ctx *cli.Context) error {
+		logrus.SetFormatter(&logrus.TextFormatter{
+			TimestampFormat: time.RFC822,
+			FullTimestamp:   true,
+		})
 
+		if level, err := logrus.ParseLevel(ctx.String("log_level")); err == nil {
+			logrus.SetLevel(level)
+		} else {
+			log.Error(err)
+			logrus.SetLevel(logrus.InfoLevel)
+		}
+		return nil
+	}
+	app.Action = start
+	err := app.Run(os.Args)
+	if err != nil {
+		log.Fatal(err)
+	}
 }
